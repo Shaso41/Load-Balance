@@ -1,0 +1,30 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  # Prometheus kendi metriklerini toplar
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Load Balancer metrikleri
+  - job_name: 'loadbalancer'
+    static_configs:
+      - targets: ['loadbalancer:8080']
+    metrics_path: '/lb/metrics'
+    scrape_interval: 5s
+
+  # Backend sunucu metrikleri
+  - job_name: 'backends'
+    static_configs:
+      - targets: ['backend1:8081', 'backend2:8081', 'backend3:8081']
+    metrics_path: '/stats'
+    scrape_interval: 10s

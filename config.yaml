@@ -1,0 +1,105 @@
+# =============================================================================
+# GO LOAD BALANCER - YAPILANDIRMA DOSYASI
+# =============================================================================
+# Profesyonel HTTP Load Balancer Yapılandırması
+# Tüm süre değerleri Go duration formatında: 1s, 30s, 1m, 5m, 1h
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# SUNUCU AYARLARI
+# -----------------------------------------------------------------------------
+server:
+  host: "0.0.0.0"           # Dinlenecek IP adresi (0.0.0.0 = tüm arayüzler)
+  port: 8080                # HTTP port
+  read_timeout: 30s         # İstek okuma timeout
+  write_timeout: 30s        # Yanıt yazma timeout
+  idle_timeout: 60s         # Keep-alive bağlantı timeout
+
+# -----------------------------------------------------------------------------
+# BACKEND SUNUCULAR
+# -----------------------------------------------------------------------------
+# Her backend için:
+#   - name: Benzersiz tanımlayıcı isim
+#   - url: Backend sunucu adresi
+#   - weight: Ağırlık (weighted_round_robin için)
+# -----------------------------------------------------------------------------
+backends:
+  - name: "backend-1"
+    url: "http://localhost:8081"
+    weight: 1
+  - name: "backend-2"
+    url: "http://localhost:8082"
+    weight: 1
+  - name: "backend-3"
+    url: "http://localhost:8083"
+    weight: 2  # Bu sunucu 2 kat fazla trafik alır
+
+# -----------------------------------------------------------------------------
+# YÜK DENGELEME STRATEJİSİ
+# -----------------------------------------------------------------------------
+# Kullanılabilir algoritmalar:
+#   - round_robin: Sırayla dağıtım (varsayılan)
+#   - least_connections: En az bağlantılı sunucuya
+#   - ip_hash: IP bazlı tutarlı yönlendirme (session persistence)
+#   - weighted_round_robin: Ağırlıklı round robin
+# -----------------------------------------------------------------------------
+strategy:
+  algorithm: "round_robin"
+
+# -----------------------------------------------------------------------------
+# SAĞLIK KONTROLÜ (HEALTH CHECK)
+# -----------------------------------------------------------------------------
+health:
+  enabled: true             # Health check aktif/pasif
+  interval: 10s             # Kontrol sıklığı
+  timeout: 5s               # Yanıt bekleme süresi
+  path: "/health"           # Kontrol edilecek endpoint
+  healthy_threshold: 2      # Sağlıklı sayılmak için gereken başarı
+  unhealthy_threshold: 3    # Sağlıksız sayılmak için gereken başarısızlık
+
+# -----------------------------------------------------------------------------
+# RATE LIMITING (İSTEK SINIRLANDIRMA)
+# -----------------------------------------------------------------------------
+# Token bucket algoritması kullanılır
+# Rate: Saniyede eklenen token sayısı
+# Burst: Maksimum token kapasitesi
+# -----------------------------------------------------------------------------
+rate_limit:
+  enabled: true
+  rate: 10000               # Global: 10,000 istek/saniye
+  burst: 20000              # Burst kapasitesi
+  per_ip: true              # IP bazlı limiting aktif
+  ip_rate: 100              # IP başına: 100 istek/saniye
+  ip_burst: 200             # IP başına burst
+
+# -----------------------------------------------------------------------------
+# CIRCUIT BREAKER (DEVRE KESİCİ)
+# -----------------------------------------------------------------------------
+# Arızalı backend'lere karşı koruma sağlar
+# Belirli sayıda hata sonrası devre açılır ve istekler engellenir
+# Timeout sonrası test moduna geçilir
+# -----------------------------------------------------------------------------
+circuit_breaker:
+  enabled: true
+  failure_threshold: 5      # Açılmadan önce izin verilen hata sayısı
+  success_threshold: 3      # Kapanmadan önce gereken başarı
+  timeout: 30s              # Devre açık kalma süresi
+
+# -----------------------------------------------------------------------------
+# RETRY (YENİDEN DENEME)
+# -----------------------------------------------------------------------------
+# Başarısız istekleri exponential backoff ile yeniden dener
+# -----------------------------------------------------------------------------
+retry:
+  enabled: true
+  max_retries: 3            # Maksimum deneme sayısı
+  initial_interval: 100ms   # İlk bekleme süresi
+  max_interval: 5s          # Maksimum bekleme süresi
+  multiplier: 2.0           # Exponential multiplier
+
+# -----------------------------------------------------------------------------
+# LOGLAMA
+# -----------------------------------------------------------------------------
+logging:
+  level: "info"             # debug, info, warn, error
+  format: "text"            # json, text
